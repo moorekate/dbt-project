@@ -1,0 +1,27 @@
+version: 2 # always ue version 2 for sources.yml files
+
+# sources:
+#   - name: <source_name>
+#     description: "<description of the source system>"
+#     database: <database_name>   # optional (common in Snowflake/Redshift)
+#     schema: <schema_name>
+
+#     tables:
+#       - name: <table_name>
+#         description: "<description of the table>"
+
+#         columns:
+#           - name: <column_name>
+#             description: "<description of the column>"
+#             tests:
+#               - not_null
+#               - unique
+
+sources:
+  - name: raw # source name ; what we;ll ue in ref() and source() functions
+    schema: raw # schema name in the database
+
+    tables: # tables in the database schema
+      - name: orders
+      - name: events
+      - name: books
