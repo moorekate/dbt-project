@@ -18,7 +18,7 @@ version: 2 # always ue version 2 for sources.yml files
 #               - unique
 
 sources:
-  - name: raw # source name ; what we;ll ue in ref() and source() functions
+  - name: raw # source name ; what we'll use in ref() and source() functions
     schema: raw # schema name in the database
 
     tables: # tables in the database schema
