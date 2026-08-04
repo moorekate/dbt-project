@@ -1,4 +1,4 @@
-version: 2 # always ue version 2 for sources.yml files
+version: 2 # always use version 2 for sources.yml files
 
 # sources:
 #   - name: <source_name>
