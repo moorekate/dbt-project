@@ -90,6 +90,7 @@ KEY = How do I uniquely identify that row? Which column(s) can I use?
 6. SCALE - HOW should this model run?
 
 (1) VIEW    {{ config(materialized='view') }}
+    - stores a SQL query
     - dbt's default
     - dbt executes a CREATE OR REPLACE <schema>.<model_name> AS SELECT ....
     - great for staging models (stg_)
@@ -112,11 +113,12 @@ KEY = How do I uniquely identify that row? Which column(s) can I use?
         - merge
         - delete+insert
     - what is UPSERT?
-        
+
 
 (4) EPHEMERAL
 
-(5) MATERIALIZED VIEW
+(5) MATERIALIZED VIEW   *support depends on database you're using
+    - stores a SQL query's results
 
 
      [ view → table → incremental ]
