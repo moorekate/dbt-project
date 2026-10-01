@@ -1,7 +1,7 @@
 version: 2 # always use version 2 for sources.yml files
 
 # sources:
-#   - name: <source_name>
+#   - name: <source_name> we pick this name to refer to the source in dbt models
 #     description: "<description of the source system>"
 #     database: <database_name>   # optional (common in Snowflake/Redshift)
 #     schema: <schema_name>
@@ -17,11 +17,14 @@ version: 2 # always use version 2 for sources.yml files
 #               - not_null
 #               - unique
 
-sources:
-  - name: raw # source name ; what we'll use in ref() and source() functions
-    schema: raw # schema name in the database
+sources: 
+  - name: raw # source name
+    description: Currently dbt seed data loaded into local DuckDB. 
+    schema: main # schema name in the database, in DuckDB it's 'main' by default
 
     tables: # tables in the database schema
-      - name: orders
-      - name: events
-      - name: books
+      - name: products
+      - name: plans
+      - name: plan_products
+      - name: subscriptions
+      - name: subscription_events

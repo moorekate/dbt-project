@@ -1,0 +1,7 @@
+customer_id,email,created_at
+cust_001,alice@example.com,2026-01-01
+cust_002,bob@example.com,2026-01-10
+cust_003,carla@example.com,2026-02-01
+cust_004,dev@example.com,2026-02-15
+cust_005,emma@example.com,2026-03-01
+cust_006,frank@example.com,2026-03-10

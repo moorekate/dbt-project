@@ -1,0 +1,8 @@
+plan_id,plan_name,billing_interval,list_price
+news_monthly,News Monthly,month,18
+games_monthly,Games Monthly,month,6
+cooking_monthly,Cooking Monthly,month,6
+sports_monthly,Sports Monthly,month,10
+all_access_monthly,All Access Monthly,month,30
+all_access_annual,All Access Annual,year,300
+all_access_family,All Access Family,month,40

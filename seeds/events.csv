@@ -1,6 +1,0 @@
-event_id,user_id,book_id,event_type
-1,101,1,click
-2,101,1,click
-3,102,2,click
-4,103,2,click
-5,101,1,purchase

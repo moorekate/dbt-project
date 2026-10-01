@@ -1,0 +1,15 @@
+event_id,subscription_id,event_type,event_at,plan_id,loaded_at
+evt_001,sub_001,started,2026-01-01,games_monthly,2026-01-01
+evt_002,sub_001,plan_changed,2026-03-01,all_access_monthly,2026-03-01
+evt_003,sub_002,started,2026-01-10,all_access_monthly,2026-01-10
+evt_004,sub_002,cancellation_requested,2026-04-15,all_access_monthly,2026-04-15
+evt_005,sub_002,canceled,2026-05-10,all_access_monthly,2026-05-10
+evt_006,sub_003,started,2026-02-01,cooking_monthly,2026-02-01
+evt_007,sub_003,plan_changed,2026-04-01,all_access_monthly,2026-04-01
+evt_008,sub_004,started,2026-02-15,all_access_monthly,2026-02-15
+evt_009,sub_004,plan_changed,2026-04-15,all_access_annual,2026-04-15
+evt_010,sub_005,started,2026-03-01,sports_monthly,2026-03-01
+evt_011,sub_005,cancellation_requested,2026-05-20,sports_monthly,2026-05-20
+evt_012,sub_005,canceled,2026-06-01,sports_monthly,2026-06-01
+evt_013,sub_006,started,2026-03-10,all_access_monthly,2026-03-10
+evt_014,sub_006,plan_changed,2026-04-10,all_access_family,2026-04-10
