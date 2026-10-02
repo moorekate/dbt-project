@@ -28,3 +28,4 @@ sources:
       - name: plan_products
       - name: subscriptions
       - name: subscription_events
+      - name: customers

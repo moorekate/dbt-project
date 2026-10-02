@@ -1,0 +1,30 @@
+# snapshots:
+#   - name: snapshot_name
+
+#     relation: # source/ref the model to snapshot
+
+#     config:
+#       unique_key: # WHAT uniquely identifies the entity?
+
+#       strategy: # timestamp OR check
+
+#       updated_at: # if strategy = timestamp
+
+#       # OR
+
+#       check_cols: # if strategy = check
+        # - col #1
+        # - col #2
+
+snapshots: # all snapshot get their own entry in this YAML file
+  - name: subscriptions_snapshot
+
+    relation: ref('subscriptions') # dbt seed, contains status
+    # relation: ref('stg_subscriptions') # staging model has status commented out
+
+    config:
+      unique_key: subscription_id 
+
+      strategy: timestamp 
+
+      updated_at: updated_at

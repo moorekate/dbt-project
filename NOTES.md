@@ -63,6 +63,24 @@ KEY = How do I uniquely identify that row? Which column(s) can I use?
         - staging models generally shouldn't contain a lot of business logic (e.g. metric calculations)
         - staging makes source data structurally clean and consistent, without adding much business meaning
         - where you can do: casting, renaming, standardizing values (e.g. dates as strings, upper/lowercasing, trim spaces), basic cleanup, and selecting columns you actually want from the source
+        - YOU GENERALLY DONT WANT STAGING TO CHANGE GRAIN!
+
+    Staging Model SQL Structure:
+        -- Where did this data come from?
+        -- CTE does nothng to the data, just establishes input
+        with source as (...),
+
+        -- What should this raw data look like in dbt?
+        --  Apply mechanical cleaning steps --> consistent interface
+        renamed as (...), 
+
+        filtered as (...), 
+
+        cleaned as (...),
+
+        -- What does this model expose?
+        select *
+        from deduplicated
 
    - intermediate (derive/calculate) --> int_*.sql models
 
@@ -133,8 +151,6 @@ Incremental Concerns:
    - idempotency
    What's my unique_key?
 
-
-
 What identifies new/changed records?
 
 Can old records change?
@@ -157,3 +173,67 @@ That gets you to idempotency + late-arriving data + upserts rather than simply s
 8. ABSTRACT
    Repeated transformation → macro
    Repeated assertion → generic test
+
+Slowly Changing Dimension (SCD Type II) vs dbt Snapshots
+- SCD Type II --> a data modeling pattern
+    - Preserves historical versions of mutable entities 
+    - Best when: You already have an event log/history, so you can derive validity periods (valid-from, valid-to) yourself. No dbt Snapshot involved.
+    - Typical grain: One row per ENTITY per version
+
+EXAMPLE ENTITY: Subscription S1
+
+subscription_id = S1       ← identity
+customer_id     = C1       ← relationship
+plan_id         = P2       ← attribute that can change
+status          = active   ← attribute that can change
+
+
+**dbt snapshots are dbt's built-in way of implementing SCD Type II behavior for mutable source data that overwrites previous state.**
+- dbt Snapshots --> dbt feature that can create/maintain SCD-II-history
+    - Detects source-row changes across dbt runs and preserves versions
+    - Output: SCD-II-style table with dbt metadata
+    - Best when: source only contains current mutable state
+    - Typical grain: One row per UNIQUE KEY per captured version
+
+EXAMPLE UNIQUE KEY: subscription_id --> subscription_id identifies the thing I'm tracking. If attributes of that thing change, preserve the old version and create a new version.
+
+Snapshot Strategies You Should Know
+
+(1) Timestamp Strategy
+    - Best when source has a reliable 'updated_at' timestamp
+YAML IMPLEMENTATION
+strategy: timestamp
+unique_key: subscription_id
+updated_at: updated_at
+
+(2) Checks Strategy
+    - Best when source DOESN'T have a reliable 'updated_at' timestamp
+    - Instead, tell dbt which columns represent meaningful changes!
+YAML IMPLEMENTATION
+strategy: check
+unique_key: subscription_id
+check_cols:
+  - plan_id
+  - status
+
+  Generally, dbt snapshots are implemented under:
+  ├── snapshots/
+  └── example_snapshot.sql
+    Configured with:
+        unique_key --> matches same entity across snapshot runs
+        strategy (timestamp/check) --> tells dbt the method for deciding whether something changed
+        updated_at / check_cols --> which columns define the chnage
+And then executed with: dbt snapshot
+    - dbt build run --> runs snapshots alongside models
+    - a snapshot runs a SELECT query, for example:
+        select *
+        from {{ ref('stg_subscriptions') }}
+    - Then it does these steps:
+        1. Runs the SELECT - What does stg_subscriptions look like right now?
+        2. Looks at existing snapshot table - What was the previously recorded stg_subscriptions version?
+        3. Compares them by unique key 
+        4. Updates the snapshot table 
+            - preserves old versions
+            - insert changed/new versions 
+
+
