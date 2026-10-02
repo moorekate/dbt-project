@@ -1,8 +1,8 @@
 -- MODEL NOTES:
--- GRAIN: One row per month.
+-- GRAIN: One row per month||event_type.
 -- QUESTION: How many subscriptions activated/canceled during each month?
 -- CONTAINS:
-    -- Flow metrics: subs activated during month, subs canceled during month
+    -- Flow metrics (what happened during a period of time): subs activated during month, subs canceled during month
     -- Care about events --> 'int_subscription_events_enriched'
 
 with subscription_events as (
