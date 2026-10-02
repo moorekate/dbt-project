@@ -40,12 +40,13 @@ latest_subscription_events as (
 ),
 
 final as (
-select s.* exclude (status),
-case
-    when lse.event_type IN('canceled','cancellation_requested') then 'canceled'
-    when lse.event_type IN('started','plan_changed') then 'active'
-    -- invent a possible pending state for 'cancellation_requested'?
-    else null end as subscription_current_state
+select 
+    s.* exclude (status),
+    case 
+        when event_type in ('started', 'plan_changed') then 'active'
+        when event_type = 'cancellation_requested' then 'pending cancellation'
+        when event_type = 'canceled' then 'canceled'
+    else null end as subscription_state
 from subscriptions as s
 left join latest_subscription_events as lse
     on s.subscription_id=lse.subscription_id
