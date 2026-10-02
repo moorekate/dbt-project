@@ -34,3 +34,11 @@ models:
     # Config indicated by + and applies to all files under models/example/
     example:
       +materialized: view
+    staging:
+      +materialized: view
+    intermediate:
+      +materialized: view
+    marts:
+      +materialized: view
+    # Can be overriden in any given .sql model using the {{ config(...) }} macro
+    # For example, the following model will be built as a table:  {{ config(materialized='table') }}
