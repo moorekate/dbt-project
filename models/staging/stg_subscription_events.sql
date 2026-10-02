@@ -11,7 +11,7 @@ renamed as (
         event_id,
         subscription_id,
         event_type,
-        cast(event_at as timestamp) as event_at,
+        cast(event_at as date) as event_at,
         plan_id,
         cast(loaded_at as timestamp) as loaded_at
 

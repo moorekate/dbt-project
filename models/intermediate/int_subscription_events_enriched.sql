@@ -51,6 +51,7 @@ select
     s.status, -- pretending this doesn't exist for now
     s.started_at,
     s.canceled_at,
+    s.updated_at,
     s.current_period_end,
     re.event_id,
     re.event_type,

@@ -1,9 +1,12 @@
 ## COMMON COMMANDS ##
 For starting DuckDB UI: duckdb -ui
+dbt run -->  compiles + executes only models to materialize tables or views
+dbt build --> runs an end-to-end pipeline including models, tests, snapshots, and seeds in dependency order
 
 {{ source() }} vs {{ ref() }}
-    {{ source('dbt_name','table_name') }} --> for sources
+    {{ source('dbt_name','table_name') }} --> for declared source tables
     {{ ref() }} --> for dbt-managed resources such as models and seeds
+        + ref is used to establish dependencies in dbt!
 
 ## WHEN STUCK DURING AN ASSESSMENT, RETURN TO GRAIN ##
 - If you don't know what a model should look like, ask what should one row represent?
@@ -108,62 +111,95 @@ KEY = How do I uniquely identify that row? Which column(s) can I use?
 6. SCALE - HOW should this model run?
 
 (1) VIEW    {{ config(materialized='view') }}
-    - stores a SQL query
-    - dbt's default
+    - dbt's default!
+    - stores a SQL query (NOT rows) + reruns the query every time against warehouse (i.e. compute at QUERY time)
+    - nice when: the underlying query is cheap
     - dbt executes a CREATE OR REPLACE <schema>.<model_name> AS SELECT ....
-    - great for staging models (stg_)
-    - Cons: 
+    - great for staging models (stg_) since they're lightweight
 
 (2) TABLE   {{ config(materialized='table') }}
-    - gold standard for core analytics marts (dim_ and fct_) - accessed directly by data analysts, business analysts, and BI reporting tools
-    - dbt calculates all transformations at build time
-    - writes permanently to disk
-    - Con: Long build times - drops and recreates the entire dataset from scratch, burning warehouse compute on data that may not have change 
+    - runs the expensive SQL once then saves the results (actual rows!) (i.e. compute at BUILD time) --> later queries read from already-computed results (FAST)
+    - gold standard for core analytics marts - Ex. First build takes 5 minutes to calculate, but analysts query it 100x per day
+    - Cons: 
+        - take up more warehouse/database storage than a query definition
+        - have to be rebuilt to reflect upstream changes 
+        - large full rebuild can itself become expensive - drops and recreates the entire dataset from scratch on each scheduled run, burning warehouse compute on data that may not have changed 
 
 (3) INCREMENTAL
-    - perfect for scaling to big data (millions to billions of rows)
-    - when full table refreshes becom economically and computationally unviable
-    - allows dbt to process only data that has arrived/changed since the prior run
+    - switch from table>incremental when that single initial build becomes a bigger problem! - economically and computationally unviable
+    - perfect scaling for big data (millions-billions of rows)
+    - dbt processes only data that has newly arrived/changed since the prior run
+    
+    How do INCREMENTAL models work?
     - first execution --> dbt runs full build
-    - subsequent runs --> queries only delta records + temp staging table + upsert/merge
-    - what about incremental strategies?
-        - append
-        - merge
-        - delete+insert
-    - what is UPSERT?
+    - subsequent runs --> queries only delta records + creates temp staging table + upsert/merge
 
+    NOTE: Incrementality does introduce further complexity/considerations!
+    INCREMENTAL CONCERNS
+        - unique_key --> What uniquely identifies the same record across runs?
+        - merge/upsert --> What happens when that key already exists?
+        - late data --> Can data arrive late?
+        - idempotency --> What happens when I rerun the model?
+        - mutability --> Can old records change?
+        - lookback --> How far back should I look for late/changed data?
+        - strategy --> How should incoming rows be applied to the target?
+
+    INCREMENTAL STRATEGIES
+    - Let's talk incremental strategies:
+        - append **cheapest/simplest**
+            - No unique_key needed - doesn't match records using a unique key to identify them
+            - Use when: Records are IMMUTABLE after the fact + you only receive new records
+        - merge **most important** 
+            - must set a unique_key
+            - checks if incoming key already exists in the dataset
+                YES --> UPDATE existing row in-place
+                NO --> INSERT new row 
+                ** i.e., UPSERT based on a unique key**
+            - corresponds to standard warehouse MERGE operation behavior 
+        - delete+insert
+            - also requires a unique_key to be set
+            - similar to merge, but DELETES existing unique_key rows and inserts new version 
+            - why use it? some warehouses/adpaters support it better than merge
+        - insert_overwrite
+            - replaces PARTITIONS rather than individual records
+        - microbatch
+            - breaks down incremental updates into time-based batches
+            - Use when: you have a very large time-series/event dataset, and want to process incremental data in smaller time-based batches instead of one large incremental operation
+
+PARTITIONS AND DBT
+- partitions are fundamentally a warehouse/storage concept
+- on warehouses that allow configuring partitioning through their dbt adapter, you can tell dbt how the physical table should be partitioned
+- dbt then creates the underlying table using that partitioning configuration
+- partition support/config syntax varies by warehouse/dbt adapter
+
+    CONFIGURING INCREMENTAL MODELS
+    - with no config define, dbt uses the project's default model materialization strategy
+    - config goes directly at the top of any *.sql model file, and overrides project defaults (can also be set in the dbt_project.yml file)
+    - General incremental config structure:
+        {{
+            config(
+                materialized='value', -- what kind of model is this?
+                unique_key='value', -- identifies the same record across runs?
+                incremental_strategy='value' -- how should incoming records be applied?
+            )
+        }}
+other configs you may encounter: partition_by, cluster_by, schema, alias, tags, on_schema_change, incremental_predicates, merge_update_columns/merge_exclude_columns
+
+    - Also apply the incremental filter
+        {% if is_incremental() %}
+
+            where ...
+
+        {% endif %}
 
 (4) EPHEMERAL
 
 (5) MATERIALIZED VIEW   *support depends on database you're using
-    - stores a SQL query's results
 
-
-     [ view → table → incremental ]
-    - Cheap to calculate? --> VIEW
-    - Does peristing result help? --> TABLE
-    - Is rebuilding the whole table
-becoming unnecessarily expensive? --> INCREMENTAL 
-Incremental Concerns:
-   - unique_key
-   - merge/upsert
-   - late data
-   - idempotency
-   What's my unique_key?
-
-What identifies new/changed records?
-
-Can old records change?
-
-Can data arrive late?
-
-How far back should I look?
-
-What happens when I rerun the model?
-
-Can I safely merge changes?
-
-That gets you to idempotency + late-arriving data + upserts rather than simply saying "incremental is faster."
+Decision Model: https://medium.com/towards-data-engineering/demystifying-dbt-materializations-the-definitive-guide-to-your-data-platform-cost-speed-and-scale-220fbcf6dfc3
+    - Cheap to calculate query? --> VIEW (reruns query every time)
+    - Query becomes too expensive to recompute? --> TABLE (compute once, then store results for later queries)
+    - Is rebuilding the whole table (initial query run) becoming unnecessarily expensive? --> INCREMENTAL 
 
 7. SERVE
    What questions need answering?
@@ -194,6 +230,7 @@ status          = active   ← attribute that can change
     - Output: SCD-II-style table with dbt metadata
     - Best when: source only contains current mutable state
     - Typical grain: One row per UNIQUE KEY per captured version
+- HOWEVER if a subscription changes twice between snapshot runs, a snapshot may miss the intermediate state. An event log can preserve it if both events are available.
 
 EXAMPLE UNIQUE KEY: subscription_id --> subscription_id identifies the thing I'm tracking. If attributes of that thing change, preserve the old version and create a new version.
 
@@ -235,5 +272,78 @@ And then executed with: dbt snapshot
         4. Updates the snapshot table 
             - preserves old versions
             - insert changed/new versions 
+
+What are DATE SPINES?
+- A continuous sequence of dates without any gaps, used as a master timeline in data analytics & data warehousing.
+- A table with one row per date (or week, or month) in a reporting range.
+- Provides time dimension breakdowns so queries do not have to repeatedly calculate them.
+- We use native series generators to build the table for a specific reporting time range (in our case, we uploaded a CSV as a dbt seed to build the table).
+- Represent time periods as ranges:
+    - months: month_start, month_end
+    - daily: date_day, next_day_start
+
+What are they useful for?
+- Supplies the time periods you want to report on, even when your business data has no row for those periods. **Do I need dates in my output that aren’t supplied by the underlying records?**
+- If existing records supply all the dates you need, grouping may be enough. If the calendar must supply additional rows, that’s the date-spine pattern.
+
+Questions DATE SPINES are needed to answer?
+- Show a metric for every day/week/month, including periods with no activity.	
+    - DS provides: Missing calendar periods
+- What was true at each daily/weekly/monthly checkpoint?
+    - DS provides: Checkpoints to evaluate against state intervals
+- Spread or expand this amount/interval into individual days/weeks/months.
+    - DS provides: The smaller time periods within each larger period
+
+Be careful with timestamps in validity windows! 
+Validity windows: dates vs. timestamps
+- Preserve event timestamps when building state history so you retain the order and timing of changes. 
+- Casting to dates can collapse an activation and cancellation on the same day into a zero-length interval.
+- Ex. A subscription activates January 10 at 2 PM and cancels January 10 at 4 PM.
+- It was active for two hours, so it counts as active during January 10.
+
+DATES:
+sh.valid_from <= d.date_day 
+and (sh.valid_to > d.date_day or sh.valid_to is null)
+
+TIMESTAMPS: active at any point during the day
+sh.valid_from < d.date_day + interval '1 day' -- started before Jan 11
+and (sh.valid_to > d.date_day or sh.valid_to is null)
+
+Question: How many activated/canceled each month?	
+Data to use: Event records	
+Date spine?: Only to include zero-event months	
+How to answer: Group events by month and event type
+
+Question: How many were active on a specific date?	
+Data to use: State history	
+Date spine?: No	
+How to answer: Count active intervals covering the specified cutoff
+
+Question: How many were active at each month end?	
+Data to use: State history	
+Date spine?: Monthly spine	
+How to answer: Count active intervals covering each month-end cutoff
+
+Question: How many were active during each month?	
+Data to use: State history	
+Date spine?: Monthly spine	
+How to answer: Count active intervals overlapping each month
+
+Question: How many were active at the start of each day?	
+Data to use: State history	
+Date spine?: Daily spine	
+How to answer: Count active intervals covering each day’s midnight
+
+Question: How many were active at any point each day?	
+Data to use: State history with timestamps	
+Date spine?: Daily spine	
+How to answer: Count active intervals overlapping each whole day
+
+Question: How do we spread monthly spend across days?	
+Data to use: Monthly spend	
+Date spine?: Daily spine	
+How to answer: Join each month to its days; divide spend by days in month
+
+
 
 

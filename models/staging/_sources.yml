@@ -30,3 +30,4 @@ sources:
       - name: subscription_events
       - name: customers
       - name: months # month data spine table
+      - name: days # day data spine table

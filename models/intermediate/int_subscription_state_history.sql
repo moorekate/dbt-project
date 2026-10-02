@@ -1,5 +1,6 @@
 -- MODEL NOTES:
 -- Good Question: How many subscriptions were active, pending cancellation, or canceled on any particular date?
+-- Extension: How many subscriptions were active on each day throughout a month? -> DATE SPINE
 
 -- Answer Query: Date given 2026-10-01
 -- Helpful Diagram:  valid_from --------> X <-------- valid_to
@@ -31,7 +32,7 @@ select
         when event_type = 'canceled' then 'canceled'
     else null end as subscription_state, 
     se.event_at AS valid_from,
-    lead(se.event_at) over (
+    lead(se.event_at) over ( -- gets the next row's timestamp per subscription id!
         partition by se.subscription_id
         order by se.event_at
     ) as valid_to -- NULL is the latest known state, and we don't know yet when it ends
